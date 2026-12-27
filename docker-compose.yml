@@ -1,0 +1,30 @@
+services:
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    env_file: ./backend/.env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      MEDIA_ROOT: /data
+      PUBLIC_BASE_URL: http://localhost:8000
+    volumes:
+      - ./backend:/app
+      - media_data:/data
+    depends_on: [redis]
+  worker:
+    build: ./backend
+    command: celery -A app.worker.celery worker --loglevel=INFO --concurrency=1
+    env_file: ./backend/.env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      MEDIA_ROOT: /data
+      PUBLIC_BASE_URL: http://localhost:8000
+    volumes:
+      - ./backend:/app
+      - media_data:/data
+    depends_on: [redis]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+volumes:
+  media_data:
